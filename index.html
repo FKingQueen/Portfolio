@@ -126,6 +126,18 @@
     font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.15em;
     color:var(--text-muted); text-transform:uppercase;
   }
+  .back-to-top{
+    position:fixed; right:28px; bottom:28px; z-index:99;
+    display:flex; align-items:center; justify-content:center;
+    width:50px; height:50px; border:1px solid var(--accent-dim); border-radius:50%;
+    background:rgba(22,24,29,0.92); color:var(--accent); cursor:pointer;
+    opacity:0; visibility:hidden; pointer-events:none; transform:translateY(12px);
+    transition:opacity .25s ease, visibility .25s ease, transform .25s ease, background .25s ease, color .25s ease, border-color .25s ease;
+    backdrop-filter:blur(8px);
+  }
+  .back-to-top.visible{ opacity:1; visibility:visible; pointer-events:auto; transform:translateY(0); }
+  .back-to-top:hover{ background:var(--accent); color:var(--bg); border-color:var(--accent); }
+  .back-to-top svg{ width:20px; height:20px; }
   .scroll-line{ width:1px; height:44px; background:var(--line-strong); position:relative; overflow:hidden; }
   .scroll-line::after{
     content:''; position:absolute; top:-100%; left:0; width:100%; height:100%;
@@ -347,6 +359,7 @@
     }
     .hero-cta{ margin-top:24px; }
     .hero-scroll{ bottom:22px; }
+    .back-to-top{ right:18px; bottom:18px; width:46px; height:46px; }
     .section-head{
       align-items:flex-start;
       margin-bottom:36px;
@@ -416,6 +429,7 @@
   }
 
   @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
     *{ animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; }
   }
 </style>
@@ -618,6 +632,21 @@
     </div>
   </footer>
 
+  <button
+    class="back-to-top"
+    :class="{visible: showBackToTop}"
+    :aria-hidden="!showBackToTop"
+    :tabindex="showBackToTop ? 0 : -1"
+    type="button"
+    aria-label="Back to top"
+    title="Back to top"
+    @click="scrollToTop"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5M6 11l6-6 6 6" />
+    </svg>
+  </button>
+
 </div>
 
 <script>
@@ -627,7 +656,15 @@ createApp({
   setup(){
     const navOpen = ref(false);
     const showShutter = ref(true);
+    const showBackToTop = ref(false);
     const slideIntervals = ref([]);
+    const updateBackToTop = () => { showBackToTop.value = window.scrollY > 420; };
+    const scrollToTop = () => {
+      window.scrollTo({
+        top: 0,
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+      });
+    };
 
     const stack = ref([
       // Languages
@@ -694,6 +731,9 @@ createApp({
     ]);
 
     onMounted(() => {
+      window.addEventListener('scroll', updateBackToTop, { passive:true });
+      updateBackToTop();
+
       // Shutter open intro
       const tl = gsap.timeline({
         onComplete: () => { showShutter.value = false; }
@@ -736,6 +776,7 @@ createApp({
     });
 
     onBeforeUnmount(() => {
+      window.removeEventListener('scroll', updateBackToTop);
       slideIntervals.value.forEach(clearInterval);
     });
 
@@ -745,7 +786,7 @@ createApp({
       });
     });
 
-    return { navOpen, showShutter, stack, categories, activeCategory, filteredStack, projects, credits };
+    return { navOpen, showShutter, showBackToTop, scrollToTop, stack, categories, activeCategory, filteredStack, projects, credits };
   }
 }).mount('#app');
 </script>
